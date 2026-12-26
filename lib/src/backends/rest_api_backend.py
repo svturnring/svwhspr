@@ -38,6 +38,11 @@ try:
 except ImportError:
     from provider_registry import get_provider
 
+try:
+    from ..silence_trim import trim_silence, DEFAULT_THRESHOLD, DEFAULT_PADDING, DEFAULT_MAX_GAP
+except ImportError:
+    from silence_trim import trim_silence, DEFAULT_THRESHOLD, DEFAULT_PADDING, DEFAULT_MAX_GAP
+
 from .base import TranscriptionBackend
 
 
@@ -316,10 +321,17 @@ class RestApiBackend(TranscriptionBackend):
 
             log(log_msg)
 
-            # Convert audio to WAV format
-            wav_bytes = self._numpy_to_wav_bytes(audio_data, sample_rate)
+            # Convert audio to WAV format (optionally trimming silence first)
             audio_duration = len(audio_data) / sample_rate
-            log(f'[REST] Audio: {audio_duration:.2f}s @ {sample_rate}Hz, {len(wav_bytes)} bytes')
+            if self.config.get_setting('rest_silence_trim', True):
+                audio_data = trim_silence(
+                    audio_data, sample_rate,
+                    threshold=self.config.get_setting('rest_silence_threshold', DEFAULT_THRESHOLD),
+                    padding=self.config.get_setting('rest_silence_padding', DEFAULT_PADDING),
+                    max_gap=self.config.get_setting('rest_silence_max_gap', DEFAULT_MAX_GAP),
+                )
+            wav_bytes = self._numpy_to_wav_bytes(audio_data, sample_rate)
+            log(f'[REST] Audio: {audio_duration:.2f}s -> {len(audio_data) / sample_rate:.2f}s @ {sample_rate}Hz, {len(wav_bytes)} bytes')
 
             # Prepare the request
             files = {'file': ('audio.wav', wav_bytes, 'audio/wav')}

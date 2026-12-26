@@ -440,6 +440,32 @@
       "default": 30,
       "description": "Request timeout in seconds for REST API calls"
     },
+    "rest_silence_trim": {
+      "type": "boolean",
+      "default": true,
+      "description": "Trim silence (leading/trailing and long pauses) from the recording before sending it to the REST endpoint. Reduces cost and Whisper hallucinations on quiet audio"
+    },
+    "rest_silence_threshold": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0.01,
+      "description": "RMS level below which audio counts as silence for rest_silence_trim. Raise it if your microphone has a noisy floor"
+    },
+    "rest_silence_padding": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 2,
+      "default": 0.2,
+      "description": "Seconds of silence kept around speech when rest_silence_trim is enabled"
+    },
+    "rest_silence_max_gap": {
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 10,
+      "default": 0.6,
+      "description": "Internal pauses longer than this many seconds are shortened to this length when rest_silence_trim is enabled"
+    },
     "rest_audio_format": {
       "type": "string",
       "default": "wav",
