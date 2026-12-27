@@ -321,8 +321,23 @@ class RestApiBackend(TranscriptionBackend):
 
             log(log_msg)
 
-            # Convert audio to WAV format (optionally trimming silence first)
+            # Convert audio to WAV format (optionally downsampling and
+            # trimming silence first). Device capture may run at 44.1/48 kHz,
+            # inflating payloads past provider upload limits (Polza: 15 MB).
+            # STT APIs accept 16 kHz.
             audio_duration = len(audio_data) / sample_rate
+            target_rate = self.config.get_setting('rest_sample_rate', 16000)
+            if target_rate and sample_rate and int(sample_rate) != int(target_rate):
+                try:
+                    from ..audio_resampler import resample_audio
+                except ImportError:
+                    from audio_resampler import resample_audio
+                try:
+                    audio_data = resample_audio(audio_data, sample_rate, int(target_rate))
+                    sample_rate = int(target_rate)
+                    log(f'[REST] Resampled audio to {sample_rate}Hz')
+                except Exception as resample_err:
+                    log(f'WARNING: [REST] resample to {target_rate}Hz failed, sending original rate: {resample_err}')
             if self.config.get_setting('rest_silence_trim', True):
                 audio_data = trim_silence(
                     audio_data, sample_rate,

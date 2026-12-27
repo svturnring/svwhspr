@@ -14,12 +14,16 @@ XDG_RUNTIME_DIR = os.environ.get('XDG_RUNTIME_DIR')
 # Runtime-dir resolution is mirrored in config/hyprland/hyprwhspr-tray.sh,
 # lib/mic_osd/main.py's import fallback, and the contrib GNOME extension —
 # change together
-CONFIG_DIR = XDG_CONFIG_HOME / 'hyprwhspr'
-DATA_DIR = XDG_DATA_HOME / 'hyprwhspr'
+# svwhspr: SVWHSPR_NAME overrides the app directory name everywhere, so a
+# patched install can run alongside an unpatched system hyprwhspr without
+# sharing config, data or runtime state.
+APP_DIR_NAME = os.environ.get('SVWHSPR_NAME', 'hyprwhspr')
+CONFIG_DIR = XDG_CONFIG_HOME / APP_DIR_NAME
+DATA_DIR = XDG_DATA_HOME / APP_DIR_NAME
 if XDG_RUNTIME_DIR:
-    RUNTIME_DIR = Path(XDG_RUNTIME_DIR) / 'hyprwhspr'
+    RUNTIME_DIR = Path(XDG_RUNTIME_DIR) / APP_DIR_NAME
 else:
-    RUNTIME_DIR = Path(tempfile.gettempdir()) / f"hyprwhspr-{os.getuid()}"
+    RUNTIME_DIR = Path(tempfile.gettempdir()) / f"{APP_DIR_NAME}-{os.getuid()}"
 
 # Configuration files
 CONFIG_FILE = CONFIG_DIR / 'config.json'

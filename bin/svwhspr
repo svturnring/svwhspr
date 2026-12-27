@@ -1,0 +1,23 @@
+#!/bin/bash
+# svwhspr launcher: runs the svwhspr build of hyprwhspr with its own
+# isolated config/data/runtime directories, so it never touches an
+# installed hyprwhspr (~/.config/hyprwhspr, ~/.local/share/hyprwhspr).
+
+export SVWHSPR_NAME=svwhspr
+export PYTHONDONTWRITEBYTECODE=1
+
+# Resolve the script's directory (works through symlinks)
+SOURCE="${BASH_SOURCE[0]}"
+while [ -L "$SOURCE" ]; do
+    DIR=$(cd -P "$(dirname "$SOURCE")" && pwd)
+    SOURCE=$(readlink "$SOURCE")
+    [[ $SOURCE != /* ]] && SOURCE="$DIR/$SOURCE"
+done
+ROOT=$(cd -P "$(dirname "$SOURCE")/.." && pwd)
+
+if [ -z "$WAYLAND_DISPLAY" ] && [ -z "$DISPLAY" ]; then
+    echo "svwhspr: no Wayland or X11 session detected" >&2
+    exit 1
+fi
+
+exec "$ROOT/bin/hyprwhspr" "$@"

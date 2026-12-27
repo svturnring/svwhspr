@@ -2,6 +2,32 @@
     hyprwhspr
 </h1>
 
+> ## svwhspr — небольшая надстройка над hyprwhspr
+>
+> Это форк [goodroot/hyprwhspr](https://github.com/goodroot/hyprwhspr) с двумя
+> дополнениями для **удалённых (REST) моделей**:
+>
+> 1. **Ресемплинг перед отправкой** — аудио сжимается в настраиваемую частоту
+>    (`rest_sample_rate`, по умолчанию 16 кГц): файл уходит на сервер в ~3 раза
+>    меньше, длинные диктовки перестают упираться в лимит загрузки провайдера.
+> 2. **Отсечение тишины** — паузы вырезаются до отправки
+>    (`rest_silence_trim`), с настройкой допустимого уровня шума
+>    (`rest_silence_threshold`, по умолчанию RMS 0.01), подушки вокруг речи
+>    (`rest_silence_padding`) и максимального зазора между склеенными
+>    кусками (`rest_silence_max_gap`). Меньше галлюцинаций Whisper на тихих
+>    участках и меньше оплачиваемых секунд тишины.
+>
+> Запуск изолированно от установленного hyprwhspr:
+>
+> ```bash
+> bin/svwhspr            # конфиг: ~/.config/svwhspr, данные: ~/.local/share/svwhspr
+> ```
+>
+> Все настройки — в `~/.config/svwhspr/config.json`; см. «REST silence and
+> sample rate» в `share/config.schema.json`. Всё остальное идентично
+> апстриму; синхронизация: `git pull upstream main`.
+
+
 <p align="center">
     <b>Native speech-to-text for Linux</b> - System-wide dictation on Wayland and X11
 </p>

@@ -440,6 +440,13 @@
       "default": 30,
       "description": "Request timeout in seconds for REST API calls"
     },
+    "rest_sample_rate": {
+      "type": ["integer", "null"],
+      "minimum": 8000,
+      "maximum": 48000,
+      "default": 16000,
+      "description": "Resample REST uploads to this sample rate before sending (STT standard is 16000; slashes upload size ~3x). Set to null to send at the microphone's native rate"
+    },
     "rest_silence_trim": {
       "type": "boolean",
       "default": true,
