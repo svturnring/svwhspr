@@ -109,7 +109,8 @@ if [[ -z "$CLI_PYTHON" ]]; then
 fi
 
 # Find venv Python (for main app execution)
-VENV_PYTHON="${XDG_DATA_HOME:-$HOME/.local/share}/hyprwhspr/venv/bin/python"
+APP_DIR="${SVWHSPR_NAME:-hyprwhspr}"
+VENV_PYTHON="${XDG_DATA_HOME:-$HOME/.local/share}/$APP_DIR/venv/bin/python"
 if [[ "${HYPRWHSPR_INSTALL_METHOD:-}" == nix ]]; then
     VENV_PYTHON="$CLI_PYTHON"
 elif [[ -n "$CHECKOUT_PYTHON" ]]; then

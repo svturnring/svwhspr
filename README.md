@@ -19,25 +19,41 @@ two things for **remote REST models** that upstream lacks:
 Fewer Whisper hallucinations on quiet audio ("thank you for watching" etc.)
 and fewer billed seconds of silence.
 
-## Installation (a standalone instance, independent of an installed hyprwhspr)
+## Installation
 
-svwhspr is a checkout of this repository plus its own systemd service. No packages
-(AUR or otherwise) are used; config, data and runtime files are fully isolated from
-an installed hyprwhspr and do not conflict with it.
+One command, like any other tool:
 
 ```bash
-git clone https://github.com/svturnring/svwhspr.git ~/dev/apps/svwhspr
-mkdir -p ~/.config/systemd/user
-cp ~/dev/apps/svwhspr/config/systemd/hyprwhspr.service ~/.config/systemd/user/svwhspr.service
-# In the unit, set: ExecStart=<path>/bin/svwhspr,
-#   Environment=HYPRWHSPR_ROOT=<path>, Environment=SVWHSPR_NAME=svwhspr
-systemctl --user daemon-reload && systemctl --user enable --now svwhspr.service
+curl -fsSL https://raw.githubusercontent.com/svturnring/svwhspr/main/scripts/install-svwhspr.sh | bash
 ```
 
-- Manual run (without the service): `~/dev/apps/svwhspr/bin/svwhspr`
-- Config: `~/.config/svwhspr/config.json` (a copy of a hyprwhspr config works as-is)
-- API key: `~/.local/share/svwhspr/credentials` (copy from `~/.local/share/hyprwhspr/`)
-- Other CLI commands: `~/dev/apps/svwhspr/bin/svwhspr <command>` (see below)
+It fetches the source into `~/.local/share/svwhspr/src`, builds a Python venv
+(`~/.local/share/svwhspr/venv`), installs the `svwhspr` launcher into
+`~/.local/bin`, installs and starts the user service `svwhspr.service`, and
+writes a starter config. Re-run it any time to update.
+
+From a checkout instead of a download:
+
+```bash
+git clone https://github.com/svturnring/svwhspr.git && cd svwhspr
+scripts/install-svwhspr.sh
+```
+
+Options: `--no-service` (files only), `--skip-deps`, `--dir PATH`, `--uninstall`.
+
+After installing, set the endpoint and key, then dictate:
+
+```bash
+svwhspr config set rest_endpoint_url "https://your-endpoint/v1/audio/transcriptions"
+svwhspr config set rest_api_key "YOUR_KEY"   # moved into the credentials store on next start
+```
+
+- Config: `~/.config/svwhspr/config.json`
+- Credentials: `~/.local/share/svwhspr/credentials`
+- Logs: `journalctl --user -u svwhspr.service -f`
+
+Everything lives under its own names (svwhspr), so a system-installed hyprwhspr
+is never touched and the two can run side by side.
 
 ## Model profiles
 
