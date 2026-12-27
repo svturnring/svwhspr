@@ -273,7 +273,10 @@ def build_default_config():
         # Enable only if you see paTimedOut errors on your first recording after idle.
         'keepalive_stream': False,
         # Keep the last 3 raw recordings in $XDG_RUNTIME_DIR/hyprwhspr/recordings
-        'debug_recordings': False
+        'debug_recordings': False,
+        # Named sets of config overrides; see svwhspr config profile
+        'active_profile': None,
+        'profiles': {}
     }
 
 
@@ -339,6 +342,8 @@ class ConfigManager:
     def __init__(self, verbose: bool = True):
         self.verbose = verbose
         self.default_config = build_default_config()
+        self._active_profile = None
+        self._base_config = None
 
         # Set up config directory and file path
         self.config_dir = CONFIG_DIR
@@ -373,6 +378,12 @@ class ConfigManager:
                 # Merge loaded config with defaults (preserving any new default keys)
                 self.config.update(loaded_config)
 
+                # Snapshot the base configuration before any profile is applied:
+                # save_config() writes from here, so profile values never get
+                # baked into the file.
+                self._base_config = copy.deepcopy(self.config)
+                self._apply_active_profile()
+
                 # Attempt automatic migration of API key if needed
                 self.migrate_api_key_to_credential_manager()
 
@@ -405,12 +416,68 @@ class ConfigManager:
         except Exception as e:
             print(f"Warning: Could not load configuration: {e}")
             print("Using default configuration")
-    
+
+    def _profile_source(self):
+        """The base configuration that profiles are applied on top of."""
+        return self._base_config if self._base_config is not None else self.config
+
+    def list_profiles(self):
+        """Names of the defined profiles, in the order they appear in the config."""
+        profiles = self._profile_source().get('profiles')
+        return list(profiles.keys()) if isinstance(profiles, dict) else []
+
+    def get_active_profile(self):
+        """Name of the active profile, or None."""
+        return self._active_profile
+
+    def apply_profile(self, name):
+        """Make `name` the active profile and recompute the runtime config.
+
+        Returns True on success. An unknown name is refused with the list of
+        known ones, leaving the current selection untouched.
+        """
+        profiles = self._profile_source().get('profiles')
+        profiles = profiles if isinstance(profiles, dict) else {}
+        if name is not None and name not in profiles:
+            known = ', '.join(profiles) or 'none defined'
+            print(f"Unknown profile: {name!r} (known: {known})")
+            return False
+        if self._base_config is None:
+            self._base_config = copy.deepcopy(self.config)
+        self.config = copy.deepcopy(self._base_config)
+        self.config['active_profile'] = name
+        self._apply_active_profile()
+        return True
+
+    def _apply_active_profile(self):
+        """Overlay self.config['active_profile'] on the base configuration."""
+        self._active_profile = None
+        name = self.config.get('active_profile')
+        if not name:
+            return
+        profiles = self.config.get('profiles')
+        overrides = profiles.get(name) if isinstance(profiles, dict) else None
+        if not isinstance(overrides, dict):
+            print(f"Warning: profile {name!r} is not defined; using the base configuration")
+            return
+        merged = copy.deepcopy(self.config)
+        for key, value in overrides.items():
+            if key in ('profiles', 'active_profile'):
+                continue
+            if isinstance(value, dict) and isinstance(merged.get(key), dict):
+                merged[key].update(copy.deepcopy(value))
+            else:
+                merged[key] = copy.deepcopy(value)
+        self.config = merged
+        self._active_profile = name
+
     def save_config(self) -> bool:
         """Save current configuration to file (sparse: only non-default keys + $schema)"""
         try:
             sparse = {"$schema": self.SCHEMA_URL}
-            for key, value in self.config.items():
+            # Write the base configuration, not the profile-merged view, so a
+            # profile's values are never baked into the file.
+            for key, value in self._profile_source().items():
                 if key not in self.default_config or self.default_config[key] != value:
                     sparse[key] = value
             write_json_atomic(self.config_file, sparse)
@@ -444,6 +511,10 @@ class ConfigManager:
     def set_setting(self, key: str, value: Any):
         """Set a configuration setting"""
         self.config[key] = value
+        # Keep the persisted base in step so the value survives a reload and is
+        # not clobbered by save_config() writing from the base.
+        if self._base_config is not None:
+            self._base_config[key] = value
     
     def get_all_settings(self) -> Dict[str, Any]:
         """Get all configuration settings"""

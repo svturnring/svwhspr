@@ -30,12 +30,14 @@ from ._shared import (USER_CONFIG_DIR, _accessibility_bridge_enabled,
 # ==================== Config Commands ====================
 
 def config_command(action: str, show_all: bool = False, key: Optional[str] = None,
-                   value: Optional[str] = None):
+                   value: Optional[str] = None, profile_args=None):
     """Handle config subcommands. Returns False when the command failed."""
     if action == 'get':
         return get_config_value(key)
     if action == 'set':
         return set_config_value(key, value)
+    if action == 'profile':
+        return config_profile(profile_args or {})
     if action == 'init':
         setup_config()
     elif action == 'show':
@@ -322,6 +324,94 @@ def set_config_value(key: str, raw_value: str) -> bool:
     if key in _MODEL_KEYS or key.endswith('_model'):
         log_info("If this selects a local model, run 'hyprwhspr model download'.")
     log_info("Restart to apply: hyprwhspr systemd restart")
+    return True
+
+
+def config_profile(args) -> bool:
+    """Show, switch, save or delete configuration profiles.
+
+    `svwhspr config profile`            list profiles and the active one
+    `svwhspr config profile <name>`     apply a profile
+    `svwhspr config profile --off`      clear the active profile
+    `svwhspr config profile --save <name>`    save the current config as a profile
+    `svwhspr config profile --delete <name>`  remove a profile
+    """
+    config_file = USER_CONFIG_DIR / 'config.json'
+    if not config_file.exists():
+        ConfigManager(verbose=False)
+    try:
+        config = json.loads(config_file.read_text(encoding='utf-8'))
+    except (OSError, ValueError) as e:
+        log_error(f"Failed to read config: {e}")
+        return False
+    if not isinstance(config, dict):
+        log_error("Config must be a JSON object; fix it with 'hyprwhspr config edit'.")
+        return False
+
+    profiles = config.get('profiles')
+    if not isinstance(profiles, dict):
+        profiles = {}
+    active = config.get('active_profile')
+
+    if args.get('off'):
+        config['active_profile'] = None
+        return _write_profile_config(config_file, config, "Profile cleared")
+
+    if args.get('delete'):
+        name = args['delete']
+        if name not in profiles:
+            log_error(f"No such profile: {name}")
+            return False
+        del profiles[name]
+        config['profiles'] = profiles
+        if active == name:
+            config['active_profile'] = None
+            log_info(f"Active profile {name!r} removed; continuing without a profile")
+        return _write_profile_config(config_file, config, f"Profile {name!r} deleted")
+
+    if args.get('save'):
+        name = args['save']
+        base = {k: v for k, v in config.items() if k not in ('profiles', 'active_profile')}
+        profiles[name] = base
+        config['profiles'] = profiles
+        return _write_profile_config(config_file, config,
+                                     f"Saved current configuration as profile {name!r}")
+
+    if args.get('name'):
+        name = args['name']
+        if name not in profiles:
+            known = ', '.join(profiles) or 'none defined'
+            log_error(f"Unknown profile: {name!r} (known: {known})")
+            return False
+        config['active_profile'] = name
+        return _write_profile_config(config_file, config, f"Active profile: {name}")
+
+    # No action: report the profiles and the active one.
+    if not profiles:
+        log_info("No profiles defined. Save one with: hyprwhspr config profile --save <name>")
+        return True
+    print(f"Active profile: {active if active else '(none)'}")
+    for name in profiles:
+        entries = profiles[name]
+        keys = ', '.join(sorted(entries)) if isinstance(entries, dict) else '(invalid)'
+        marker = '*' if name == active else ' '
+        print(f"  {marker} {name}: {keys}")
+    return True
+
+
+def _write_profile_config(config_file: Path, config: dict, message: str) -> bool:
+    """Persist a profile change and restart the service so it takes effect."""
+    try:
+        write_json_atomic(config_file, config)
+    except (OSError, TypeError) as e:
+        log_error(f"Failed to write config: {e}")
+        return False
+    log_success(message)
+    try:
+        from .systemd import systemd_restart
+    except ImportError:
+        from systemd import systemd_restart
+    systemd_restart()
     return True
 
 

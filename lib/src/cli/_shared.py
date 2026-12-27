@@ -29,8 +29,11 @@ except ImportError:
 
 # Constants
 HYPRWHSPR_ROOT = os.environ.get('HYPRWHSPR_ROOT', '/usr/lib/hyprwhspr')
-SERVICE_NAME = 'hyprwhspr.service'
-RESUME_SERVICE_NAME = 'hyprwhspr-resume.service'  # Deprecated, kept for cleanup in uninstall/status
+# svwhspr: a renamed install (bin/svwhspr sets SVWHSPR_NAME) uses its own unit,
+# so CLI commands act on the right service instead of an installed hyprwhspr.
+_APP_NAME = os.environ.get('SVWHSPR_NAME', 'hyprwhspr')
+SERVICE_NAME = f'{_APP_NAME}.service'
+RESUME_SERVICE_NAME = f'{_APP_NAME}-resume.service'  # Deprecated, kept for cleanup in uninstall/status
 YDOTOOL_UNIT = 'ydotool.service'
 # Older hyprwhspr versions deployed a user-scope ydotool.service carrying one of
 # these markers. hyprwhspr now runs a private ydotoold child instead, so the markers

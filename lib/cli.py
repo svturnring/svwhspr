@@ -119,6 +119,16 @@ def main():
     config_subparsers.add_parser('edit', help='Open config in editor')
     config_subparsers.add_parser('secondary-shortcut', help='Configure secondary shortcut and its language')
     config_subparsers.add_parser('focused-window', help='Show focused-window identifiers for application rules')
+    config_profile_parser = config_subparsers.add_parser(
+        'profile', help='Show, switch, save or delete configuration profiles')
+    config_profile_parser.add_argument('profile_name', nargs='?', default=None,
+                                       help='Profile to activate')
+    config_profile_parser.add_argument('--save', metavar='NAME', default=None,
+                                       help='Save the current configuration as this profile')
+    config_profile_parser.add_argument('--delete', metavar='NAME', default=None,
+                                       help='Delete this profile')
+    config_profile_parser.add_argument('--off', action='store_true',
+                                       help='Clear the active profile')
 
     # waybar command
     waybar_parser = subparsers.add_parser('waybar', help='Waybar integration')
@@ -331,8 +341,15 @@ def main():
                 from diagnostics import run_diagnostics
                 sys.exit(run_diagnostics(json_output=args.json_output))
             from cli.config import config_command
+            profile_args = {
+                'name': getattr(args, 'profile_name', None),
+                'save': getattr(args, 'save', None),
+                'delete': getattr(args, 'delete', None),
+                'off': getattr(args, 'off', False),
+            }
             if config_command(args.config_action, show_all=getattr(args, 'show_all', False),
-                              key=getattr(args, 'key', None), value=getattr(args, 'value', None)) is False:
+                              key=getattr(args, 'key', None), value=getattr(args, 'value', None),
+                              profile_args=profile_args) is False:
                 sys.exit(1)
         elif args.command == 'waybar':
             if not args.waybar_action:

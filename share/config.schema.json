@@ -362,6 +362,19 @@
       "default": "pywhispercpp",
       "description": "Transcription backend to use"
     },
+    "active_profile": {
+      "type": ["string", "null"],
+      "default": null,
+      "description": "Name of the profile in 'profiles' applied on top of the base configuration. A profile can override any config key, including transcription_backend and its settings, so one name switches the model and its parameters together. null means no profile is applied."
+    },
+    "profiles": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object"
+      },
+      "default": {},
+      "description": "Named sets of configuration overrides, e.g. one profile per model. Keys are ordinary config keys (transcription_backend, rest_body, rest_sample_rate, faster_whisper_model, ...); a profile only needs the keys its own backend uses. Values replace the base value, except objects (such as rest_body or rest_headers), which are merged one level deep. Switch with: svwhspr config profile <name>"
+    },
     "parakeet_cpp_device": {
       "type": "string",
       "enum": ["auto", "cpu", "vulkan"],
