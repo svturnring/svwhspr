@@ -1,32 +1,60 @@
+# svwhspr
+
+**A small add-on over [hyprwhspr](https://github.com/goodroot/hyprwhspr)** (a fork) that adds
+two things for **remote REST models** that upstream lacks:
+
+1. **Resampling before upload** — audio is downsampled to a configurable rate
+   (`rest_sample_rate`, 16 kHz by default): the file sent to the server is ~3x smaller,
+   and long dictations stop hitting provider upload limits (15 MB on Polza, for example).
+2. **Silence trimming** (`rest_silence_trim`, on by default) — pauses are cut before upload:
+   - `rest_silence_threshold` — acceptable noise level (RMS, 0.01 by default);
+   - `rest_silence_max_gap` — the resulting gap at each joined pause (0.3 s by default,
+     split evenly: half after the previous phrase, half before the next one);
+   - `rest_silence_padding` — silence padding kept around speech (0.2 s).
+
+Fewer Whisper hallucinations on quiet audio ("thank you for watching" etc.)
+and fewer billed seconds of silence.
+
+## Installation (a standalone instance, independent of an installed hyprwhspr)
+
+svwhspr is a checkout of this repository plus its own systemd service. No packages
+(AUR or otherwise) are used; config, data and runtime files are fully isolated from
+an installed hyprwhspr and do not conflict with it.
+
+```bash
+git clone https://github.com/svturnring/svwhspr.git ~/dev/apps/svwhspr
+mkdir -p ~/.config/systemd/user
+cp ~/dev/apps/svwhspr/config/systemd/hyprwhspr.service ~/.config/systemd/user/svwhspr.service
+# In the unit, set: ExecStart=<path>/bin/svwhspr,
+#   Environment=HYPRWHSPR_ROOT=<path>, Environment=SVWHSPR_NAME=svwhspr
+systemctl --user daemon-reload && systemctl --user enable --now svwhspr.service
+```
+
+- Manual run (without the service): `~/dev/apps/svwhspr/bin/svwhspr`
+- Config: `~/.config/svwhspr/config.json` (a copy of a hyprwhspr config works as-is)
+- API key: `~/.local/share/svwhspr/credentials` (copy from `~/.local/share/hyprwhspr/`)
+- Other CLI commands: `~/dev/apps/svwhspr/bin/svwhspr <command>` (see below)
+
+## Differences from upstream
+
+Everything else is identical to upstream (the original README follows). To sync:
+
+```bash
+git remote add upstream https://github.com/goodroot/hyprwhspr.git   # once
+git pull upstream main
+```
+
+Internal names (`hyprwhspr` in code, process names and default paths) are kept on
+purpose: it keeps upstream sync cheap. Instance isolation is enabled by the
+`SVWHSPR_NAME=svwhspr` variable, which `bin/svwhspr` sets.
+
+---
+
 <h1 align="center">
     hyprwhspr
 </h1>
 
-> ## svwhspr — небольшая надстройка над hyprwhspr
->
-> Это форк [goodroot/hyprwhspr](https://github.com/goodroot/hyprwhspr) с двумя
-> дополнениями для **удалённых (REST) моделей**:
->
-> 1. **Ресемплинг перед отправкой** — аудио сжимается в настраиваемую частоту
->    (`rest_sample_rate`, по умолчанию 16 кГц): файл уходит на сервер в ~3 раза
->    меньше, длинные диктовки перестают упираться в лимит загрузки провайдера.
-> 2. **Отсечение тишины** — паузы вырезаются до отправки
->    (`rest_silence_trim`), с настройкой допустимого уровня шума
->    (`rest_silence_threshold`, по умолчанию RMS 0.01), подушки вокруг речи
->    (`rest_silence_padding`) и максимального зазора между склеенными
->    кусками (`rest_silence_max_gap`). Меньше галлюцинаций Whisper на тихих
->    участках и меньше оплачиваемых секунд тишины.
->
-> Запуск изолированно от установленного hyprwhspr:
->
-> ```bash
-> bin/svwhspr            # конфиг: ~/.config/svwhspr, данные: ~/.local/share/svwhspr
-> ```
->
-> Все настройки — в `~/.config/svwhspr/config.json`; см. «REST silence and
-> sample rate» в `share/config.schema.json`. Всё остальное идентично
-> апстриму; синхронизация: `git pull upstream main`.
-
+---
 
 <p align="center">
     <b>Native speech-to-text for Linux</b> - System-wide dictation on Wayland and X11
