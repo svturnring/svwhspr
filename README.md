@@ -1,7 +1,7 @@
 # svwhspr
 
 **A small add-on over [hyprwhspr](https://github.com/goodroot/hyprwhspr)** (a fork) that adds
-two things for **remote REST models** that upstream lacks:
+three things for **remote REST models** that upstream lacks:
 
 1. **Resampling before upload** — audio is downsampled to a configurable rate
    (`rest_sample_rate`, 16 kHz by default): the file sent to the server is ~3x smaller,
@@ -20,6 +20,89 @@ Fewer Whisper hallucinations on quiet audio ("thank you for watching" etc.)
 and fewer billed seconds of silence.
 
 ## Installation
+
+### 1. System dependencies
+
+The installer creates a Python venv and installs the Python packages into it
+(numpy, sounddevice, soundfile, soxr, rich, jsonschema, ...). It does **not**
+use sudo and does **not** install system packages. On a minimal system install
+these with your package manager first:
+
+| Dependency | Needed for |
+|---|---|
+| Python 3.11–3.15, `git` | the launcher and its venv |
+| PortAudio (`libportaudio2` on Debian/Ubuntu) | microphone capture via sounddevice |
+| PipeWire **or** PulseAudio, plus `pactl` | default input source, device names, volume; raw ALSA (`hw:...`) works without a sound server |
+| GTK4, PyGObject, pycairo, gtk4-layer-shell | the on-screen mic overlay (`waveform`, `vu_meter`, `pill`) |
+| libnotify (`notify-send`) | fallback desktop notifications |
+| `wtype` (or `ydotool`), `wl-clipboard` | typing and pasting on Wayland |
+| `xclip`, `xdotool`, `xprop` | X11 / XWayland fallback |
+| membership in the `input` group | `ydotool` virtual keyboard: `sudo usermod -aG input "$USER"`, then log out and back in |
+
+**Audio:** capture goes through PortAudio (sounddevice) and works with
+PipeWire, PulseAudio, or plain ALSA. On a desktop pick one sound server —
+PipeWire (recommended) or PulseAudio; they are alternatives, not both.
+PipeWire/PulseAudio is what lets svwhspr use the default source and keep
+EasyEffects / noise suppression in the chain; a raw ALSA (`hw:...`) device
+bypasses the sound server.
+
+Without GTK4 + `gtk4-layer-shell` the overlay is unavailable and svwhspr falls
+back to desktop notifications; without a sound server or `wl-clipboard` /
+`wtype` / `ydotool` dictation may start but text cannot be delivered.
+
+#### Arch Linux
+
+```bash
+sudo pacman -S --needed git python portaudio gtk4 gtk4-layer-shell \
+  python-gobject python-cairo pipewire pipewire-pulse wireplumber libpulse \
+  libnotify wl-clipboard wtype ydotool xclip xdotool xorg-xprop
+sudo usermod -aG input "$USER"   # log out and back in
+```
+
+With PulseAudio instead of PipeWire, replace `pipewire pipewire-pulse wireplumber`
+with `pulseaudio`.
+
+#### Debian / Ubuntu
+
+```bash
+sudo apt install git python3 python3-venv python3-dev build-essential \
+  libportaudio2 python3-gi python3-cairo gir1.2-gtk-4.0 \
+  gir1.2-gtk4layershell-1.0 pipewire pipewire-pulse wireplumber \
+  pulseaudio-utils libnotify-bin wl-clipboard wtype \
+  xclip xdotool x11-utils
+```
+
+- `gir1.2-gtk4layershell-1.0` is missing on some older releases; without it the
+  overlay falls back to notifications.
+- apt ships `ydotool` 0.1.x, which svwhspr cannot use (it needs 1.0+). `wtype`
+  covers Hyprland/Sway and most Wayland compositors. For GNOME, install
+  `ydotool` 1.0.4 from Debian backports or build it from source, then add
+  yourself to the `input` group.
+
+#### Fedora
+
+```bash
+sudo dnf install git gcc python3-devel python3-pip portaudio \
+  python3-gobject python3-cairo gtk4 gtk4-layer-shell \
+  pipewire pipewire-pulseaudio wireplumber pulseaudio-utils libnotify \
+  wl-clipboard wtype ydotool xclip xdotool xprop
+sudo usermod -aG input "$USER"   # log out and back in
+```
+
+#### openSUSE
+
+```bash
+sudo zypper install git gcc python3-devel python3-pip python3-sounddevice \
+  python3-gobject python3-pycairo typelib-1_0-Gtk-4_0 gtk4-layer-shell \
+  pipewire pipewire-pulseaudio wireplumber pulseaudio-utils libnotify-tools \
+  wl-clipboard wtype ydotool xclip xdotool xprop
+sudo usermod -aG input "$USER"   # log out and back in
+```
+
+On openSUSE Leap, `gtk4-layer-shell` may be unavailable; on Tumbleweed it is
+in a community repository. Without it the overlay falls back to notifications.
+
+### 2. Install svwhspr
 
 One command, like any other tool:
 
@@ -40,6 +123,8 @@ scripts/install-svwhspr.sh
 ```
 
 Options: `--no-service` (files only), `--skip-deps`, `--dir PATH`, `--uninstall`.
+
+### 3. Configure
 
 After installing, set the endpoint and key, then dictate:
 
