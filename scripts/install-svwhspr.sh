@@ -113,7 +113,14 @@ if [ "$SKIP_DEPS" = 1 ]; then
 else
     mkdir -p "$DATA_HOME/$APP_NAME"
     if [ ! -x "$VENV_DIR/bin/python" ]; then
-        "$PYTHON" -m venv "$VENV_DIR"
+        # --system-site-packages so the mic-osd overlay can use the distro's
+        # python-gobject/pycairo; a plain venv would hide them and silently
+        # downgrade the OSD to notifications.
+        "$PYTHON" -m venv --system-site-packages "$VENV_DIR"
+    fi
+    # Repair a venv created without that flag (e.g. by an older installer).
+    if grep -qs '^include-system-site-packages = false' "$VENV_DIR/pyvenv.cfg"; then
+        sed -i 's/^include-system-site-packages = false/include-system-site-packages = true/' "$VENV_DIR/pyvenv.cfg"
     fi
     "$VENV_DIR/bin/python" -m pip install --quiet --upgrade pip
     say "Installing dependencies (this can take a minute)"
