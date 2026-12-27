@@ -14,7 +14,7 @@ import numpy as np
 
 DEFAULT_THRESHOLD = 0.01   # RMS below this counts as silence
 DEFAULT_PADDING = 0.20     # seconds of silence kept around speech
-DEFAULT_MAX_GAP = 0.60     # internal silences longer than this are shortened
+DEFAULT_MAX_GAP = 0.30     # internal silences longer than this are shortened
 
 
 def trim_silence(audio_data, sample_rate,
