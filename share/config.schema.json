@@ -471,7 +471,7 @@
       "minimum": 0.1,
       "maximum": 10,
       "default": 0.6,
-      "description": "Internal pauses longer than this many seconds are shortened to this length when rest_silence_trim is enabled"
+      "description": "When rest_silence_trim shortens a long internal pause, the resulting gap between the joined phrases: half of it sits after the previous phrase, half before the next one"
     },
     "rest_audio_format": {
       "type": "string",

@@ -70,8 +70,11 @@ def trim_silence(audio_data, sample_rate,
             for start, end in zip(starts, ends):
                 run_len = end - start + 1
                 if run_len > max_gap_frames:
-                    # Keep the last max_gap_frames of each long pause
-                    keep[start:end + 1 - max_gap_frames] = False
+                    # Keep max_gap_frames total, split evenly: half after the
+                    # previous phrase ends, half before the next one starts.
+                    start_keep = (max_gap_frames + 1) // 2
+                    end_keep = max_gap_frames // 2
+                    keep[start + start_keep:end + 1 - end_keep] = False
 
         trimmed = samples[keep.repeat(frame)]
         # Keep the trailing partial frame only if its frame had speech nearby
