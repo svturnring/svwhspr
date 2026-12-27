@@ -34,12 +34,13 @@ def trim_silence(audio_data, sample_rate,
         if samples.ndim != 1:
             return audio_data
 
-        # Frame-wise RMS (10 ms frames)
+        # Frame-wise RMS (10 ms frames); drop the trailing partial frame
         frame = max(1, int(sample_rate * 0.01))
         n_frames = len(samples) // frame
         if n_frames < 3:
             return audio_data
-        frames = samples[:n_frames * frame].reshape(n_frames, frame)
+        samples = samples[:n_frames * frame]
+        frames = samples.reshape(n_frames, frame)
         rms = np.sqrt(np.mean(frames * frames, axis=1))
 
         loud = rms >= threshold
@@ -72,7 +73,7 @@ def trim_silence(audio_data, sample_rate,
                     # Keep the last max_gap_frames of each long pause
                     keep[start:end + 1 - max_gap_frames] = False
 
-        trimmed = samples.reshape(n_frames, frame)[keep].reshape(-1)
+        trimmed = samples[keep.repeat(frame)]
         # Keep the trailing partial frame only if its frame had speech nearby
         if keep[-1] and len(samples) > n_frames * frame:
             trimmed = np.concatenate((trimmed, samples[n_frames * frame:]))
