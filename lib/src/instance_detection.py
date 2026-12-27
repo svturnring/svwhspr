@@ -19,7 +19,12 @@ def running_as_service_unit() -> bool:
                for line in lines)
 
 
-def is_service_active_via_systemd(service_name: str = 'hyprwhspr.service') -> bool:
+def _app_name() -> str:
+    """svwhspr-aware app name: distinct installs detect only themselves."""
+    return os.environ.get('SVWHSPR_NAME', 'hyprwhspr')
+
+
+def is_service_active_via_systemd(service_name: str = None) -> bool:
     """
     Check if a systemd service is active.
     
@@ -29,6 +34,8 @@ def is_service_active_via_systemd(service_name: str = 'hyprwhspr.service') -> bo
     Returns:
         True if the service is active, False otherwise
     """
+    if service_name is None:
+        service_name = f'{_app_name()}.service'
     try:
         result = subprocess.run(
             ['systemctl', '--user', 'is-active', service_name],
@@ -54,7 +61,7 @@ def find_hyprwhspr_processes() -> list[int]:
     
     try:
         result = subprocess.run(
-            ['pgrep', '-f', 'hyprwhspr.*main.py'],
+            ['pgrep', '-f', f'{_app_name()}.*main.py'],
             capture_output=True,
             timeout=2,
             check=False
